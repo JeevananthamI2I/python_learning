@@ -1,0 +1,33 @@
+class BankAccount:
+    def __init__(self, account_holder, balance):
+        self.account_holder = account_holder  
+        self.__balance = balance  # Private attribute (cannot be accessed directly)
+
+    def deposit(self, amount):
+        if amount > 0:
+            self.__balance += amount
+            print(f"Deposited ₹{amount}. New Balance: ₹{self.__balance}")
+        else:
+            print("Deposit amount must be positive.")
+
+    def withdraw(self, amount):
+        if 0 < amount <= self.__balance:
+            self.__balance -= amount
+            print(f"Withdrew ₹{amount}. Remaining Balance: ₹{self.__balance}")
+        else:
+            print("Insufficient balance or invalid amount.")
+
+    def get_balance(self):  # Getter method to access private balance
+        return self.__balance
+
+account = BankAccount("Akash", 5000)
+print(f"Current Balance: ₹{account.get_balance()}")  # Output: ₹5000
+
+# Depositing money
+account.deposit(2000)  # Deposited ₹2000. New Balance: ₹7000
+
+# Withdrawing money
+account.withdraw(3000)  # Withdrew ₹3000. Remaining Balance: ₹4000
+
+# Trying to access private attribute directly (this will raise an error)
+# print(account.__balance)  # AttributeError: 'BankAccount' object has no attribute '__balance'

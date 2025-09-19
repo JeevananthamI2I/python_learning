@@ -1,0 +1,149 @@
+role: architect
+objective:1.create ERD for hospital user management
+          2.API document for above ERD  using rest API standard
+✅ Step 1: Core High-Level Entities
+Entity	Purpose
+Organisation	Top-level container (hospital/clinic)
+CustomUser	Every system user: Admin, Doctor, Technician
+Role	Defines what type of user they are
+Patient	The client/receiver of care
+Visit	A visit or consultation instance
+
+
+✅ Step 2: Full Entity Definitions
+🏥 1. Organisation
+Field	Type
+id	UUID (PK)
+name	String
+address	Text
+status	Enum: active/inactive
+created_at	DateTime
+
+🧑‍💻 2. Role
+Field	Type
+id	UUID (PK)
+name	Enum: doctor, tech, admin
+description	Text
+
+👤 3. CustomUser
+Field	Type
+id	UUID (PK)
+name, email	String
+role_id	FK → Role
+organisation_id	FK → Organisation
+status	active/suspended
+created_at	DateTime
+
+👨‍⚕️ 4. DoctorProfile
+Field	Type
+id	UUID (PK)
+user_id	FK → CustomUser
+availability	Enum
+license_verified	Boolean
+specialization	String
+
+🧍 5. Patient
+Field	Type
+id	UUID (PK)
+name, age, gender	Basic info
+organisation_id	FK → Organisation
+created_by	FK → CustomUser
+created_at	DateTime
+
+📄 6. PatientProfile
+Field	Type
+id	UUID (PK)
+patient_id	FK → Patient
+verification_status	Enum
+insurance_verified	Boolean
+registration_status	Enum
+emergency_contact	String
+
+📆 7. Visit
+Field	Type
+id	UUID (PK)
+patient_id	FK → Patient
+doctor_id	FK → CustomUser
+visit_date	DateTime
+notes	Text
+diagnosis	String
+treatment_summary	Text
+
+🛠️ 8. VisitTechnician (Pivot)
+Field	Type
+visit_id	FK → Visit
+technician_id	FK → CustomUser
+role	ECG, Lab, etc.
+assisted_at	DateTime
+
+🔁 9. DoctorPatient (Pivot)
+Field	Type
+doctor_id	FK → CustomUser
+patient_id	FK → Patient
+assigned_on	DateTime
+relationship_type	Enum
+is_active	Boolean
+
+🏥 10. UserOrganisation
+Field	Type
+user_id	FK → CustomUser
+organisation_id	FK → Organisation
+joined_on	DateTime
+status	active/inactive
+
+
+🔍 11. AuditLog
+Field	Type
+action_by_user_id	FK → CustomUser
+action	UPDATE_PATIENT
+target_entity	"Patient"
+target_id	UUID
+metadata	JSON
+timestamp	DateTime
+
+✅ Step 3: Relationships Recap
+
+Organisation
+CustomUser
+DoctorProfile
+Patient
+Visit
+VisitTechnician
+AuditLog
+
+✅ Step 5: Ready to Deploy
+
+✅ ERD diagram query format table create
+
+API document (using pep standards and restapi standard also)
+
+
+final step:
+  check using standards
+  check it cover all kind of edge cases
+  if effient to access database
+  relationship entity are good
+  Key Elements to Check in a Good ERD
+  Entities Are Clearly Defined
+
+    Each entity should represent a distinct object or concept (e.g. User, Order, Product).
+    Avoid duplication or overly abstract entities.
+  Attributes Are Precise
+    Primary keys (PK) and foreign keys (FK) are clearly marked.
+    Data types and constraints (like NOT NULL, UNIQUE) are either annotated or easy to infer.
+  Relationships Make Sense
+    Cardinality (1:1, 1:N, M:N) is correct and logical.
+    Relationship lines show direction and multiplicity clearly.
+    Junction tables for many-to-many relationships are properly represented.
+    Normalization Principles Followed
+    Redundancy is minimized.
+    The design supports data integrity without unnecessary repetition.
+  Consistent Naming
+    Table and column names follow a consistent and readable naming convention.
+    Avoid vague names like data, info, or abbreviations that aren’t obvious.
+  Scalability Considerations
+    Think ahead for future extensions—can the ERD support evolving features?
+    Indexing strategies or performance considerations noted for large tables.
+  Real-World Mapping
+    Reflects actual business rules and scenarios.
+    Constraints and validations mirror expected behavior in the app logic.

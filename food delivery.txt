@@ -1,0 +1,179 @@
+from rest_framework import viewsets, status
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import action
+from django_filters.rest_framework import DjangoFilterBackend
+from django.utils import timezone
+import logging
+
+from apps.delivery.models import Delivery
+from apps.delivery.serializers import (
+    DeliverySerializer,
+    DeliveryStatusUpdateSerializer,
+    DeliveryAssignDriverSerializer
+)
+from apps.delivery.exceptions import (
+    DeliveryAlreadyExistsException,
+    InvalidDeliveryStatusTransitionException,
+    InvalidDeliveryDriverException,
+    DeliveryAssignmentFailedException,
+)
+from apps.user.permissions import IsAdminUser, IsDeliveryDriver, IsRestaurantOwner, IsOwner
+from apps.user.views import StandardPageNumberPagination
+from core.exceptions import BadRequestException
+from core.constants import (
+    DELIVERY_STATUS_PENDING_ASSIGNMENT,
+    DELIVERY_STATUS_ASSIGNED,
+    DELIVERY_STATUS_PICKED_UP,
+    DELIVERY_STATUS_ON_THE_WAY,
+    DELIVERY_STATUS_DELIVERED,
+    DELIVERY_STATUS_CANCELLED,
+    USER_ROLE_ADMIN,
+    USER_ROLE_DELIVERY_DRIVER,
+    USER_ROLE_RESTAURANT_OWNER,
+    USER_ROLE_CUSTOMER,
+    ERROR_DELIVERY_STATUS_TRANSITION,
+    ERROR_BAD_REQUEST,
+    SUCCESS_DELIVERY_ASSIGNED,
+    SUCCESS_DELIVERY_CREATED,
+    SUCCESS_DELIVERY_DELETED,
+    ERROR_DELIVERY_DELETE_UNEXPECTED
+)
+
+logger = logging.getLogger(__name__)
+
+
+class DeliveryViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for creating, listing, and managing deliveries with role-based access control.
+    """
+    serializer_class = DeliverySerializer
+    queryset = Delivery.objects.all().order_by('-created_at')
+    pagination_class = StandardPageNumberPagination
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['status', 'driver', 'order__restaurant__owner', 'order__user']
+
+    def get_permissions(self):
+        action_map = {
+            'create': [IsAdminUser | IsRestaurantOwner],
+            'retrieve': [IsDeliveryDriver | IsAdminUser | IsRestaurantOwner | IsOwner],
+            'list': [IsDeliveryDriver | IsAdminUser | IsRestaurantOwner | IsOwner],
+            'update_status': [IsDeliveryDriver | IsAdminUser],
+            'partial_update': [IsDeliveryDriver | IsAdminUser],
+            'assign_driver': [IsAdminUser],
+            'destroy': [IsAdminUser],
+        }
+        base = [IsAuthenticated]
+        return [perm() for perm in base + action_map.get(self.action, [])]
+
+    def get_queryset(self):
+        user = self.request.user
+        base_qs = super().get_queryset()
+
+        if not user.is_authenticated:
+            logger.warning("[DELIVERY_LIST] Anonymous access denied.")
+            return Delivery.objects.none()
+
+        if user.role == USER_ROLE_ADMIN:
+            logger.info(f"[DELIVERY_LIST] Admin {user.email} requested all deliveries.")
+            return base_qs
+
+        if user.role == USER_ROLE_DELIVERY_DRIVER:
+            logger.info(f"[DELIVERY_LIST] Driver {user.email} requested assigned deliveries.")
+            return base_qs.filter(driver=user)
+
+        if user.role == USER_ROLE_RESTAURANT_OWNER:
+            logger.info(f"[DELIVERY_LIST] Restaurant owner {user.email} requested related deliveries.")
+            return base_qs.filter(order__restaurant__owner=user)
+
+        if user.role == USER_ROLE_CUSTOMER:
+            logger.info(f"[DELIVERY_LIST] Customer {user.email} requested delivery history.")
+            return base_qs.filter(order__user=user)
+
+        logger.warning(f"[DELIVERY_LIST] Unknown role '{user.role}' for {user.email}")
+        return Delivery.objects.none()
+
+    def perform_create(self, serializer):
+        order = serializer.validated_data['order']
+        if Delivery.objects.filter(order=order).exists():
+            logger.warning(f"[DELIVERY_CREATE] Duplicate delivery attempt for order {order.id}")
+            raise DeliveryAlreadyExistsException()
+
+        delivery = serializer.save()
+        logger.info(f"[DELIVERY_CREATE] {SUCCESS_DELIVERY_CREATED} for order {order.id} by {self.request.user.email}")
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['put'], serializer_class=DeliveryStatusUpdateSerializer,
+            permission_classes=[IsAuthenticated, IsDeliveryDriver | IsAdminUser])
+    def update_status(self, request, pk=None):
+        delivery = self.get_object()
+        serializer = self.get_serializer(delivery, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+
+        new_status = serializer.validated_data['status']
+        current_status = delivery.status
+
+        allowed_transitions = {
+            DELIVERY_STATUS_PENDING_ASSIGNMENT: [DELIVERY_STATUS_ASSIGNED, DELIVERY_STATUS_CANCELLED],
+            DELIVERY_STATUS_ASSIGNED: [DELIVERY_STATUS_PICKED_UP, DELIVERY_STATUS_CANCELLED],
+            DELIVERY_STATUS_PICKED_UP: [DELIVERY_STATUS_ON_THE_WAY, DELIVERY_STATUS_CANCELLED],
+            DELIVERY_STATUS_ON_THE_WAY: [DELIVERY_STATUS_DELIVERED, DELIVERY_STATUS_CANCELLED],
+            DELIVERY_STATUS_DELIVERED: [],
+            DELIVERY_STATUS_CANCELLED: [],
+        }
+
+        if new_status == current_status:
+            logger.info(f"[DELIVERY_STATUS] No-op: Delivery {delivery.id} already in '{new_status}'.")
+            return Response(DeliverySerializer(delivery).data)
+
+        if new_status not in allowed_transitions.get(current_status, []):
+            raise InvalidDeliveryStatusTransitionException(
+                detail=ERROR_DELIVERY_STATUS_TRANSITION.format(
+                    current_status=current_status, new_status=new_status
+                )
+            )
+
+        if new_status == DELIVERY_STATUS_DELIVERED:
+            delivery.actual_delivery_time = timezone.now()
+
+        try:
+            serializer.save()
+            logger.info(f"[DELIVERY_STATUS] Delivery {delivery.id} updated to '{new_status}' by {request.user.email}")
+            return Response(DeliverySerializer(delivery).data)
+        except Exception as e:
+            logger.exception(f"[DELIVERY_STATUS_ERROR] {e}")
+            raise BadRequestException(detail=ERROR_BAD_REQUEST)
+
+    @action(detail=True, methods=['put'], serializer_class=DeliveryAssignDriverSerializer,
+            permission_classes=[IsAuthenticated, IsAdminUser])
+    def assign_driver(self, request, pk=None):
+        delivery = self.get_object()
+        serializer = self.get_serializer(delivery, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        assigned_driver = serializer.validated_data['driver_id']
+
+        if assigned_driver.role != USER_ROLE_DELIVERY_DRIVER:
+            logger.warning(f"[DELIVERY_ASSIGN] Invalid driver {assigned_driver.email} for delivery {delivery.id}")
+            raise InvalidDeliveryDriverException()
+
+        if delivery.driver == assigned_driver:
+            logger.info(f"[DELIVERY_ASSIGN] No change: Driver {assigned_driver.email} already assigned.")
+            return Response(DeliverySerializer(delivery).data)
+
+        try:
+            serializer.save()
+            logger.info(f"[DELIVERY_ASSIGN] {SUCCESS_DELIVERY_ASSIGNED} to delivery {delivery.id} by {request.user.email}")
+            return Response(DeliverySerializer(delivery).data)
+        except Exception as e:
+            logger.exception(f"[DELIVERY_ASSIGN_ERROR] {e}")
+            raise DeliveryAssignmentFailedException()
+
+    def destroy(self, request, *args, **kwargs):
+        delivery = self.get_object()
+        try:
+            delivery.delete()
+            logger.info(f"[DELIVERY_DELETE] {SUCCESS_DELIVERY_DELETED} for order {delivery.order.id} by {request.user.email}")
+            return Response({"message": SUCCESS_DELIVERY_DELETED}, status=status.HTTP_204_NO_CONTENT)
+        except Exception as e:
+            logger.exception(f"[DELIVERY_DELETE_ERROR] {e}")
+            raise BadRequestException(detail=ERROR_DELIVERY_DELETE_UNEXPECTED)

@@ -1,0 +1,20 @@
+You are a senior backend architect.
+
+Generate REST API documentation for a hospital management system with the following core entities:
+1. Organisation (with email, address, status)
+2. Address (reusable by users, patients, and organisations)
+3. Role (doctor, technician, admin)
+4. User (linked to role, organisation, address; supports JWT login and user status update)
+5. Patient (linked to organisation, address, and created_by user)
+6. Visit (linked to patient and doctor, with diagnosis, treatment summary, and visit date)
+7. Audit Log (tracks user actions with target_entity and metadata)
+
+Requirements:
+- Use RESTful conventions
+- Include JWT authentication (login, protected routes)
+- Provide full sample request and response bodies
+- Use Chennai as example context
+- Use UUIDs for IDs
+- Use enum-style fields for status, gender, etc.
+- Format output cleanly developer-friendly API docs
+- Include error status codes and meaning

@@ -1,0 +1,103 @@
+**Resume Analysis: Jeevanantham Kandhasamy**
+
+---
+
+### 👤 Personal Details
+
+* **Name:** Jeevanantham Kandhasamy
+* **Phone:** +91 95784 25256
+* **Email:** [jeevanantham2412@gmail.com](mailto:jeevanantham2412@gmail.com)
+* **Location:** Krishnagiri, Tamil Nadu, India – 636902
+* **LinkedIn:** [linkedin.com/in/jeevananthamkandhasamy-637380216](https://www.linkedin.com/in/jeevananthamkandhasamy-637380216)
+
+---
+
+### 🎓 Education
+
+| Qualification                                | Institution                                    | Year | GPA |
+| -------------------------------------------- | ---------------------------------------------- | ---- | --- |
+| B.E. in Electrical & Electronics Engineering | Narasus Sarathy Institute of Technology, Salem | 2021 | 76% |
+| HSC                                          | Govt. Higher Secondary School, Krishnagiri     | 2017 | 72% |
+| SSLC                                         | Govt. Higher Secondary School, Krishnagiri     | 2015 | 86% |
+
+---
+
+### 🧠 Summary
+
+Automation Engineer with strong backend scripting skills, focused on:
+
+* **Python, Robocorp (RPA), Robot Framework**
+* Experience with **patient eligibility checks** and **insurance data processing**
+* Expertise in **desktop and web automation** using RPA tools
+
+---
+
+### 💼 Experience
+
+**Role:** Automation Engineer
+**Company:** Ideas2IT Technologies and Services Pvt. Ltd., Guindy
+**Duration:** Aug 2021 – Present
+
+Key Highlights:
+
+* Built automations for **web and Citrix-based systems**
+* Migrated legacy systems from **UI Path to Robot Framework**
+* Streamlined integration using **Python backend scripting**
+* Created bots for real-time deployment, reducing manual work
+
+---
+
+### 🧪 Projects
+
+**WellSky Automation Project**
+
+* Automated workflows for 70+ agencies
+* Tools used: **Python + Robot Framework**
+* Tasks included **Citrix workflow migration**, **Edit Lock**, **Smart Care** modules, improving execution reliability
+
+---
+
+### 🧰 Skills
+
+#### Programming:
+
+* Python
+* Java
+* Django
+* Robot Framework (RPA)
+* HTML & CSS
+
+#### Tools:
+
+* GitHub
+* Docker
+* ClickUp
+
+---
+
+### 🌐 Languages
+
+| Language |   |
+| -------- | - |
+| Tamil    |   |
+| English  |   |
+
+---
+
+### 🧹 Hobbies & Interests
+
+* Solving puzzles and logic games 🧠
+* Playing chess ♟️
+* Strong interest in **analytical problem solving**
+* Focused on “soft skill” development
+
+---
+
+### ✅ Summary Scorecard
+
+| Category             | Remarks                                        |
+| -------------------- | ---------------------------------------------- |
+| **Technical Stack**  | Strong in Python, RPA tools, backend scripting |
+| **Domain**           | Insurance, healthcare, legacy migration        |
+| **Strengths**        | Automation, problem-solving, scalable scripts  |
+| **Improvement Area** | Could deepen frontend or cloud CI/CD skills    |

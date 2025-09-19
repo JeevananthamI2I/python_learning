@@ -1,0 +1,21 @@
+<% load static %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Coin Flip</title>
+  <style>
+    body { background: #111; color: #fff; text-align: center; font-family: sans-serif; }
+    .coin { margin-top: 50px; font-size: 4rem; }
+    button { padding: 10px 20px; font-size: 1.2rem; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>🪙 Flip the Coin</h1>
+  <div class="coin">{{ result|default:"Heads" }}</div>
+  <form method="POST">
+    {% csrf_token %}
+    <button type="submit">Flip</button>
+  </form>
+</body>
+</html>

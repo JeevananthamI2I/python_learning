@@ -1,0 +1,14 @@
+Objective:
+Create Django APIView for Order CRUD.
+
+Context:
+Order model includes fields: user, restaurant, items, status. Using DRF + PostgreSQL.
+
+Instruction:
+Generate APIView using clean architecture. Include logging, exception handling, and service layer call.
+
+Format:
+Code block with docstrings and comments.
+
+Style:
+Architect-grade, minimal boilerplate.

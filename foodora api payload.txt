@@ -1,0 +1,159 @@
+User create
+CUSTOMER:::::::::::::::::::
+{   "email": "gokul@gmail.com",
+    "password": "pass1234",
+    "name": "Gokul",
+    "role": "customer",
+    "addresses": [
+        {
+            "address_line": "1 St",
+            "street": "Main Street",
+            "city": "Chennai",
+            "state": "Tamil Nadu",
+            "country": "India",
+            "pincode": "600001",
+            "is_default": true
+        },
+        {
+            "address_line": "2 St",
+            "street": "Main Street",
+            "city": "Coimbatore",
+            "state": "Tamil Nadu",
+            "country": "India",
+            "pincode": "600002",
+            "is_default": true
+        }
+    ]
+}
+
+RESTAURANT OWNER:::::
+{   "email": "nithish@gmail.com",
+    "password": "pass1234",
+    "name": "Nithish",
+    "role": "restaurant_owner",
+    "addresses": [
+        {
+            "address_line": "2 St",
+            "street": "Main Street",
+            "city": "Chennai",
+            "state": "Tamil Nadu",
+            "country": "India",
+            "pincode": "600002",
+            "is_default": true
+        },
+        {
+            "address_line": "2 St",
+            "street": "Main Street",
+            "city": "Coimbatore",
+            "state": "Tamil Nadu",
+            "country": "India",
+            "pincode": "600002",
+            "is_default": true
+        }
+    ]
+}
+
+
+
+
+
+Restaurant OWNER
+Create
+{
+    "name": "JK Multi Cusine 3",
+    "cuisine_type": "Multi-Cuisine",
+    "is_open": true,
+    "owner_id": "3",
+    "address": {
+        "address_line": "003 City",
+        "street": "fd1 street",
+        "city": "chennai",
+        "state": "Tamil Nadu",
+        "country": "India",
+        "pincode": "600033",
+        "is_default": false
+    }
+}
+update res::
+{
+  "is_open": "false",
+  "address": {
+    "address_line": "123 New St",
+    "street": "Street A",
+    "city": "Chennai",
+    "state": "TN",
+    "country": "India",
+    "pincode": "600001",
+    "is_default": true
+  }
+}
+
+CREATE MENU::::
+{
+  "restaurant": 4,
+  "name": "Mutton Biriyani",
+  "description": "Aromatic basmati rice cooked.",
+  "price": 499.00,
+  "is_available": true
+}
+order create:::
+
+{
+  "restaurant": 4,
+  "delivery_address_id": 2,
+  "items": [
+    {
+      "item_id": 2,
+      "quantity": 2
+    },
+    {
+      "item_id": 3,
+      "quantity": 3
+    }
+  ]
+}
+delivery create:::
+{
+  "order": 2,
+  "delivery_agent": 5,
+  "status": "assigned"
+
+}
+
+driver id assign delivery::
+{
+    "driver_id": 5
+}A delivery already exists for this order.
+
+
+
+
+ def get_queryset(self):
+        user = self.request.user
+        base_qs = super().get_queryset()
+
+        if not user.is_authenticated:
+            logger.warning("[ORDER_LIST] Anonymous access denied.")
+            return Order.objects.none()
+
+        if user.role == USER_ROLE_ADMIN:
+            return base_qs
+        elif user.role == USER_ROLE_RESTAURANT_OWNER:
+            return base_qs.filter(restaurant__owner=user)
+        elif user.role == USER_ROLE_CUSTOMER:
+            return base_qs.filter(user=user)
+        elif user.role == USER_ROLE_DELIVERY_DRIVER:
+            return Order.objects.none()
+
+        return Order.objects.none()
+| Area                                 | Status            |
+| ------------------------------------ | ----------------- |
+| Constants (`constants.py`)           | ✅ Done            |
+| Error YAML (`error_messages.yaml`)   | ✅ Done            |
+| Validators (user, address, order...) | ✅ Integrated      |
+| Views + Service Layer (clean arch)   | ✅ Modular         |
+| Logging (trace ID, 3 logs)           | ✅ Architect-level |
+| DRF Config + Pagination              | ✅ Added           |
+| ReadMe & Project Docs                | ✅ Finalized       |
+| Role-based Access (RBAC)             | ✅ Complete        |
+| Test scaffolding (pytest-ready)      | ✅ Configurable    |

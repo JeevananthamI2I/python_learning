@@ -1,0 +1,443 @@
+Base URL: http://127.0.0.1:8000 (or your Django server's address)
+1. Authentication (App: auth_api)
+Register User (Customer)
+
+URL: /api/auth/login/ (No, for registration, you should have a separate endpoint, or customize the UserViewSet's create action as below)
+
+Corrected for DRF UserViewSet: /api/users/ (This is the UserViewSet's create action)
+
+Method: POST
+
+Body (JSON):
+
+{
+    "email": "customer1@example.com",
+    "password": "password123",
+    "name": "Customer One",
+    "role": "customer"
+}
+
+Headers: Content-Type: application/json
+
+Notes: No authentication required. This registers a new user. The role field is important.
+
+Register User (Restaurant Owner)
+
+URL: /api/users/
+
+Method: POST
+
+Body (JSON):
+
+{
+    "email": "owner1@example.com",
+    "password": "ownerpass",
+    "name": "Restaurant Owner One",
+    "role": "restaurant_owner"
+}
+
+Headers: Content-Type: application/json
+
+Notes: Similarly for other roles.
+
+Login (Obtain Token)
+
+URL: /api/auth/login/
+
+Method: POST
+
+Body (JSON):
+
+{
+    "email": "customer1@example.com",
+    "password": "password123"
+}
+
+Headers: Content-Type: application/json
+
+Response: Will include access and refresh tokens, and basic user info. Store these tokens.
+
+Refresh Access Token
+
+URL: /api/auth/token/refresh/
+
+Method: POST
+
+Body (JSON):
+
+{
+    "refresh": "<YOUR_REFRESH_TOKEN_HERE>"
+}
+
+Headers: Content-Type: application/json
+
+Response: A new access token (and potentially a new refresh token if rotation is enabled).
+
+Verify Access Token
+
+URL: /api/auth/token/verify/
+
+Method: POST
+
+Body (JSON):
+
+{
+    "token": "<YOUR_ACCESS_TOKEN_HERE>"
+}
+
+Headers: Content-Type: application/json
+
+Response: Empty 200 OK if valid, 401 Unauthorized if invalid/expired.
+
+Logout (Blacklist Refresh Token)
+
+URL: /api/auth/logout/
+
+Method: POST
+
+Body (JSON):
+
+{
+    "refresh": "<YOUR_REFRESH_TOKEN_HERE>"
+}
+
+Headers: Content-Type: application/json
+
+Notes: This invalidates the refresh token, effectively logging out the user from all sessions that used this token.
+
+2. User Management (App: user)
+Get Authenticated User's Profile (/api/users/me/)
+
+URL: /api/users/me/
+
+Method: GET
+
+Headers: Authorization: Bearer <ACCESS_TOKEN> (from login)
+
+Notes: Requires any authenticated user.
+
+Get User by ID (/api/users/<user_id>/)
+
+URL: /api/users/<USER_ID>/
+
+Method: GET
+
+Headers: Authorization: Bearer <ACCESS_TOKEN>
+
+Notes: Requires ACCESS_TOKEN of the owner (matching USER_ID) or an admin token.
+
+List All Users (/api/users/)
+
+URL: /api/users/
+
+Method: GET
+
+Headers: Authorization: Bearer <ADMIN_ACCESS_TOKEN>
+
+Notes: Requires admin token. Supports pagination: ?page=1&page_size=5.
+
+Update User Profile (/api/users/<user_id>/)
+
+URL: /api/users/<USER_ID>/
+
+Method: PATCH (for partial update) or PUT (for full update)
+
+Headers: Authorization: Bearer <ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON - example for PATCH):
+
+{
+    "name": "Updated Customer Name"
+}
+
+Notes: Requires ACCESS_TOKEN of the owner (matching USER_ID) or an admin token.
+
+Soft Delete User (/api/users/<user_id>/)
+
+URL: /api/users/<USER_ID>/
+
+Method: DELETE
+
+Headers: Authorization: Bearer <ACCESS_TOKEN>
+
+Notes: Requires ACCESS_TOKEN of the owner (matching USER_ID) or an admin token. Cannot delete a superuser.
+
+3. Address Management (App: user - still within user module)
+Create Address (/api/addresses/)
+
+URL: /api/addresses/
+
+Method: POST
+
+Headers: Authorization: Bearer <CUSTOMER_ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON):
+
+{
+    "address_line": "123 Main St",
+    "street": "Downtown",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "pincode": "600001",
+    "is_default": true
+}
+
+Notes: Requires customer (or any non-admin) token. The user field is automatically set by the view.
+
+List User's Addresses (/api/addresses/)
+
+URL: /api/addresses/
+
+Method: GET
+
+Headers: Authorization: Bearer <CUSTOMER_ACCESS_TOKEN>
+
+Notes: Customers see their own addresses. Admins see all addresses. Supports pagination.
+
+Get Address by ID (/api/addresses/<address_id>/)
+
+URL: /api/addresses/<ADDRESS_ID>/
+
+Method: GET
+
+Headers: Authorization: Bearer <CUSTOMER_ACCESS_TOKEN>
+
+Notes: Requires ACCESS_TOKEN of the owner of the address or an admin token.
+
+Update Address (/api/addresses/<address_id>/)
+
+URL: /api/addresses/<ADDRESS_ID>/
+
+Method: PATCH
+
+Headers: Authorization: Bearer <CUSTOMER_ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON):
+
+{
+    "pincode": "600002"
+}
+
+Notes: Requires ACCESS_TOKEN of the owner or an admin token.
+
+Soft Delete Address (/api/addresses/<address_id>/)
+
+URL: /api/addresses/<ADDRESS_ID>/
+
+Method: DELETE
+
+Headers: Authorization: Bearer <CUSTOMER_ACCESS_TOKEN>
+
+Notes: Requires ACCESS_TOKEN of the owner or an admin token.
+
+4. Restaurant Management (App: restaurant - Conceptual)
+Create Restaurant (/api/restaurants/)
+
+URL: /api/restaurants/
+
+Method: POST
+
+Headers: Authorization: Bearer <RESTAURANT_OWNER_ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON):
+
+{
+    "name": "My Great Restaurant",
+    "address": "100 Food Street, Chennai",
+    "cuisine_type": "Indian",
+    "owner_id": "<RESTAURANT_OWNER_USER_ID>" # This should ideally be set by view.perform_create
+}
+
+Notes: Requires restaurant_owner or admin token.
+
+List Restaurants (/api/restaurants/)
+
+URL: /api/restaurants/
+
+Method: GET
+
+Headers: Authorization: Bearer <ANY_AUTHENTICATED_ACCESS_TOKEN>
+
+Notes: Any authenticated user can view. Supports pagination.
+
+Update Restaurant (/api/restaurants/<restaurant_id>/)
+
+URL: /api/restaurants/<RESTAURANT_ID>/
+
+Method: PATCH
+
+Headers: Authorization: Bearer <RESTAURANT_OWNER_ACCESS_TOKEN>, Content-Type: application/json
+
+Notes: Requires ACCESS_TOKEN of the restaurant's owner or an admin token.
+
+5. Menu Management (App: menu - Conceptual)
+Create Menu Item (/api/menu_items/)
+
+URL: /api/menu_items/
+
+Method: POST
+
+Headers: Authorization: Bearer <RESTAURANT_OWNER_ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON):
+
+{
+    "restaurant_id": "<YOUR_RESTAURANT_ID>",
+    "name": "Chicken Biryani",
+    "description": "Spicy chicken with aromatic rice",
+    "price": 250.00
+}
+
+Notes: Requires ACCESS_TOKEN of the restaurant's owner or an admin token.
+
+List Menu Items (All) (/api/menu_items/)
+
+URL: /api/menu_items/
+
+Method: GET
+
+Headers: Authorization: Bearer <ANY_AUTHENTICATED_ACCESS_TOKEN>
+
+Notes: Supports pagination.
+
+List Menu Items by Restaurant (/api/menu_items/?restaurant_id=<restaurant_id>)
+
+URL: /api/menu_items/?restaurant_id=<RESTAURANT_ID>
+
+Method: GET
+
+Headers: Authorization: Bearer <ANY_AUTHENTICATED_ACCESS_TOKEN>
+
+Notes: Returns menu items for a specific restaurant.
+
+6. Order Management (App: order - Conceptual)
+Create Order (/api/orders/)
+
+URL: /api/orders/
+
+Method: POST
+
+Headers: Authorization: Bearer <CUSTOMER_ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON):
+
+{
+    "restaurant_id": "<RESTAURANT_ID>",
+    "items": [
+        {"item_id": "<MENU_ITEM_ID_1>", "quantity": 1},
+        {"item_id": "<MENU_ITEM_ID_2>", "quantity": 2}
+    ],
+    "delivery_address": "123 Customer Home, Chennai",
+    "notes": "No spicy please"
+}
+
+Notes: Requires customer token. The user_id will be automatically set from the token.
+
+Get Order by ID (/api/orders/<order_id>/)
+
+URL: /api/orders/<ORDER_ID>/
+
+Method: GET
+
+Headers: Authorization: Bearer <ACCESS_TOKEN>
+
+Notes: Requires ACCESS_TOKEN of the order's customer, the restaurant's owner, or an admin token.
+
+Update Order Status (/api/orders/<order_id>/update_status/)
+
+URL: /api/orders/<ORDER_ID>/update_status/
+
+Method: POST (since it's a custom action)
+
+Headers: Authorization: Bearer <RESTAURANT_OWNER_ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON):
+
+{
+    "status": "preparing"
+}
+
+Notes: Requires ACCESS_TOKEN of the restaurant's owner or an admin token.
+
+Cancel Order (/api/orders/<order_id>/cancel/)
+
+URL: /api/orders/<ORDER_ID>/cancel/
+
+Method: POST
+
+Headers: Authorization: Bearer <CUSTOMER_ACCESS_TOKEN>, Content-Type: application/json
+
+Notes: Requires ACCESS_TOKEN of the order's customer or an admin token.
+
+7. Delivery Management (App: delivery - Conceptual)
+Create Delivery (/api/deliveries/)
+
+URL: /api/deliveries/
+
+Method: POST
+
+Headers: Authorization: Bearer <ADMIN_ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON):
+
+{
+    "order_id": "<ORDER_ID>",
+    "driver_id": null # Can be assigned later
+}
+
+Notes: Requires admin or potentially restaurant_owner token if they manage dispatch.
+
+Update Delivery Status (/api/deliveries/<delivery_id>/update_status/)
+
+URL: /api/deliveries/<DELIVERY_ID>/update_status/
+
+Method: PUT
+
+Headers: Authorization: Bearer <DELIVERY_DRIVER_ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON):
+
+{
+    "status": "picked_up"
+}
+
+Notes: Requires ACCESS_TOKEN of the assigned delivery_driver or an admin token.
+
+Assign Driver to Delivery (/api/deliveries/<delivery_id>/assign_driver/)
+
+URL: /api/deliveries/<DELIVERY_ID>/assign_driver/
+
+Method: PUT
+
+Headers: Authorization: Bearer <ADMIN_ACCESS_TOKEN>, Content-Type: application/json
+
+Body (JSON):
+
+{
+    "driver_id": "<DELIVERY_DRIVER_USER_ID>"
+}
+
+Notes: Requires admin token.{
+    "is_open": false,
+    "address": {
+        "pincode": "600007",
+        "street": "New Main Street",
+        "is_default": true
+    }
+}
+{
+    "is_open": false,
+    "address": {
+        "pincode": "600007",
+        "street": "New Main Street",
+        "is_default": true
+    }
+}{
+    "is_open": false,
+    "address": {
+        "pincode": "600007",
+        "street": "New Main Street",
+        "is_default": true
+    }
+}
